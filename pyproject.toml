@@ -1,17 +1,27 @@
-[tool.poetry]
+[project]
 name = "jobs_linkedin"
 version = "0.1.0"
 description = "jobs_linkedin using crewAI"
-authors = ["Your Name <you@example.com>"]
+authors = [
+    { name = "Your Name", email = "you@example.com" },
+]
+requires-python = ">=3.10,<=3.13"
+dependencies = [
+    "crewai (>=1.8.0,<2.0.0)",
+    "jinja2>=3.1.6",
+    "selenium (>=4.39.0,<5.0.0)",
+    "crewai-tools (>=1.8.0,<2.0.0)",
+    "webdriver-manager (>=4.0.2,<5.0.0)",
+    "requests (>=2.32.5,<3.0.0)",
+]
 
-[tool.poetry.dependencies]
-python = ">=3.10,<=3.13"
-crewai = { extras = ["tools"], version = "^0.36.1" }
-
-[tool.poetry.scripts]
-jobs_linkedin = "jobs_linkedin.main:run"
+[project.scripts]
+jobs_linkedin = "jobs_linkedin.main:main"
 train = "jobs_linkedin.main:train"
+run_crew = "jobs_linkedin.main:run"
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = [
+    "hatchling",
+]
+build-backend = "hatchling.build"

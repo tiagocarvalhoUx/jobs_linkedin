@@ -1,4 +1,4 @@
-from crewai_tools import BaseTool
+from .tool_compat import BaseTool
 
 from .client import Client as LinkedinClient
 

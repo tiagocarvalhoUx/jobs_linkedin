@@ -1,13 +1,31 @@
-from crewai import Agent, Crew, Process, Task
+from crewai import Agent, Crew, Process, Task, LLM
 from crewai.project import CrewBase, agent, crew, task
 from crewai_tools import SerperDevTool, ScrapeWebsiteTool
 from jobs_linkedin.tools.linkedin import LinkedInTool
+import os
+from dotenv import load_dotenv
+from pathlib import Path
+import os
+from crewai import LLM
 
-# Uncomment the following line to use an example of a custom tool
-# from jobs_linkedin.tools.custom_tool import MyCustomTool
+# Caminho absoluto para o arquivo .env
+env_path = Path(__file__).resolve().parent.parent.parent / '.env'
 
-# Check our tools documentations for more information on how to use them
-# from crewai_tools import SerperDevTool
+print(f"Procurando .env em: {env_path}")
+print(f"Arquivo .env existe? {env_path.exists()}")
+
+# Carregar variáveis de ambiente
+load_dotenv(dotenv_path=env_path)
+
+# Verificar OPENAI_API_KEY
+print(f"OPENAI_API_KEY: {os.getenv('OPENAI_API_KEY')[:20]}..." if os.getenv('OPENAI_API_KEY') else "None")
+
+# Configurar o LLM da OpenAI
+openai_llm = LLM(
+    model="llama-3.3-70b-versatile",
+    api_key=os.getenv("GROQ_API_KEY"),
+    base_url="https://api.groq.com/openai/v1"
+)
 
 @CrewBase
 class JobsLinkedinCrew():
@@ -19,27 +37,30 @@ class JobsLinkedinCrew():
 	def researcher(self) -> Agent:
 		return Agent(
 			config=self.agents_config['researcher'],
-			tools=[SerperDevTool(), ScrapeWebsiteTool(), LinkedInTool()], # Example of custom tool, loaded on the beginning of file
+			tools=[SerperDevTool(), ScrapeWebsiteTool(), LinkedInTool()],
 			allow_delegation=False,
-			verbose=True
+			verbose=True,
+			llm=openai_llm
 		)
 
 	@agent
 	def matcher(self) -> Agent:
 		return Agent(
 			config=self.agents_config['matcher'],
-			tools=[SerperDevTool(), ScrapeWebsiteTool()], # Example of custom tool, loaded on the beginning of file
+			tools=[SerperDevTool(), ScrapeWebsiteTool()],
 			allow_delegation=False,
-			verbose=True
+			verbose=True,
+			llm=openai_llm
 		)
 
 	@agent
 	def communicator(self) -> Agent:
 		return Agent(
 			config=self.agents_config['communicator'],
-			tools=[SerperDevTool(), ScrapeWebsiteTool()], # Example of custom tool, loaded on the beginning of file
+			tools=[SerperDevTool(), ScrapeWebsiteTool()],
 			allow_delegation=False,
-			verbose=True
+			verbose=True,
+			llm=openai_llm
 		)
 	
 	@agent
@@ -47,13 +68,15 @@ class JobsLinkedinCrew():
 		return Agent(
 			config=self.agents_config['reporter'],
 			allow_delegation=False,
-			verbose=True
+			verbose=True,
+			llm=openai_llm
 		)
+	
 	@task
 	def research_jobs_task(self) -> Task:
 		return Task(
 			config=self.tasks_config['research_jobs_task'],
-			agent=self.researcher()
+			agent=self.researcher(),
 		)
 
 	@task
@@ -61,13 +84,17 @@ class JobsLinkedinCrew():
 		return Task(
 			config=self.tasks_config['match_and_score_jobs_task'],
 			agent=self.matcher(),
+			context=[self.research_jobs_task()],
 		)
+	
 	@task
 	def outreach_strategy_task(self) -> Task:
 		return Task(
 			config=self.tasks_config['outreach_strategy_task'],
 			agent=self.communicator(),
+			context=[self.match_and_score_jobs_task()],
 		)
+	
 	@task
 	def report_candidates_task(self) -> Task:
 		return Task(
@@ -81,9 +108,10 @@ class JobsLinkedinCrew():
 	def crew(self) -> Crew:
 		"""Creates the JobsLinkedin crew"""
 		return Crew(
-			agents=self.agents, # Automatically created by the @agent decorator
-			tasks=self.tasks, # Automatically created by the @task decorator
+			agents=self.agents,
+			tasks=self.tasks,
 			process=Process.sequential,
-			verbose=2,
-			# process=Process.hierarchical, # In case you wanna use that instead https://docs.crewai.com/how-to/Hierarchical/
+			verbose=True,
 		)
+
+		
